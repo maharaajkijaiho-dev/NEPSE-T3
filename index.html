@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>NEPSE-T3 Quant</title>
+
+  <!-- Mobile Web App / PWA Meta Tags -->
+  <meta name="application-name" content="NEPSE-T3 Quant" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NEPSE T3" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#090e1a" />
+  <meta name="description" content="Automated 3-7 Day NEPSE Swing Screener, T+3 Settlement Journal & Self-Upgrading AI Strategy Coach." />
+
+  <!-- Inline SVG Favicon (PNG apple-touch-icon & manifest injected dynamically on load) -->
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%23064e3b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23bg)'/%3E%3Cpath d='M92 340 L190 230 L262 280 L398 134' fill='none' stroke='%2334d399' stroke-width='30' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolygon points='398,134 334,142 388,196' fill='%2334d399'/%3E%3Ctext x='92' y='438' font-family='system-ui,sans-serif' font-weight='800' font-size='96' fill='%23f8fafc' letter-spacing='-2'%3ET3%3C/text%3E%3Ctext x='224' y='434' font-family='system-ui,sans-serif' font-weight='700' font-size='44' fill='%236ee7b7'%3ENEPS%C3%89%3C/text%3E%3C/svg%3E" />
+
+  <style>
+    :root {
+      --bg: #090e1a;
+      --bg-elev: #111827;
+      --bg-card: #161f32;
+      --bg-soft: #1e293b;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100%;
+      overscroll-behavior-y: none;
+    }
+
+    /* App Shell */
+    .app-shell {
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(78px + var(--safe-bottom));
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 14, 26, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(12px + var(--safe-top)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #0f172a, #065f46);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 14px; color: #34d399;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+    .brand-title { font-weight: 800; font-size: 15px; letter-spacing: -0.3px; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.2px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .pill-emerald { background: var(--emerald-soft); color: #34d399; border-color: rgba(16,185,129,0.3); }
+    .pill-amber { background: var(--amber-soft); color: #fbbf24; border-color: rgba(245,158,11,0.3); }
+    .pill-rose { background: var(--rose-soft); color: #fb7185; border-color: rgba(244,63,94,0.3); }
+    .pill-sky { background: var(--sky-soft); color: #7dd3fc; border-color: rgba(56,189,248,0.3); }
+    .pill-violet { background: var(--violet-soft); color: #c4b5fd; border-color: rgba(167,139,250,0.3); }
+    .pill-muted { background: var(--bg-soft); color: var(--text-muted); border-color: var(--border); }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot-live { background: #34d399; box-shadow: 0 0 8px #10b981; }
+    .dot-warn { background: #fbbf24; }
+    .dot-off { background: #64748b; }
+
+    /* Main Panels */
+    main { padding: 14px 14px 20px; flex: 1; }
+    .tab-view { display: none; animation: fadeIn 0.18s ease-out; }
+    .tab-view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-title { font-weight: 700; font-size: 14px; letter-spacing: -0.2px; }
+    .card-sub { font-size: 12px; color: var(--text-muted); }
+
+    /* Install Banner */
+    .install-banner {
+      display: none;
+      background: linear-gradient(135deg, rgba(16,185,129,0.16), rgba(56,189,248,0.14));
+      border: 1px solid rgba(52,211,153,0.35);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .install-banner.show { display: flex; }
+
+    /* Metric Grid */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .metric-box {
+      background: rgba(9, 14, 26, 0.55);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+    }
+    .metric-label { font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .metric-val { font-size: 15px; font-weight: 800; margin-top: 2px; letter-spacing: -0.3px; }
+    .metric-note { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 13.5px; font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+      font-family: inherit;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-block { width: 100%; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #03150e;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.24);
+    }
+    .btn-secondary {
+      background: var(--bg-soft);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-sky {
+      background: var(--sky-soft);
+      color: #7dd3fc;
+      border-color: rgba(56,189,248,0.32);
+    }
+    .btn-amber {
+      background: var(--amber-soft);
+      color: #fbbf24;
+      border-color: rgba(245,158,11,0.32);
+    }
+    .btn-rose {
+      background: var(--rose-soft);
+      color: #fb7185;
+      border-color: rgba(244,63,94,0.32);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+
+    /* Inputs */
+    input, select, textarea {
+      width: 100%;
+      background: rgba(9, 14, 26, 0.72);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16,185,129,0.16);
+    }
+    textarea { resize: vertical; min-height: 76px; }
+    .key-masked { -webkit-text-security: disc; }
+    label { display: block; font-size: 11.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
+    .field { margin-bottom: 10px; }
+
+    /* Stock Pick Card */
+    .stock-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .stock-card::before {
+      content: "";
+      position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+      background: var(--emerald);
+    }
+    .stock-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .stock-sym { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; display: flex; align-items: center; gap: 7px; }
+    .rank-badge {
+      background: var(--emerald-soft); color: #34d399;
+      border: 1px solid rgba(16,185,129,0.35);
+      font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 7px;
+    }
+    .score-ring {
+      text-align: right;
+    }
+    .score-num { font-size: 20px; font-weight: 900; color: #34d399; line-height: 1; }
+    .score-lbl { font-size: 10px; color: var(--text-muted); }
+
+    .price-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      margin: 11px 0;
+    }
+    .price-cell {
+      background: rgba(9, 14, 26, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .price-cell .lbl { font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; }
+    .price-cell .val { font-size: 12.5px; font-weight: 800; margin-top: 2px; }
+
+    .audit-box {
+      background: rgba(9, 14, 26, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 12.5px;
+    }
+    .audit-box p { margin: 5px 0; }
+    .audit-box strong { color: #e2e8f0; }
+
+    details.drawer {
+      margin-top: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+    details.drawer summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #7dd3fc;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.drawer summary::-webkit-details-marker { display: none; }
+
+    /* Trap Card */
+    .trap-item {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      padding: 9px 10px;
+      background: rgba(244, 63, 94, 0.08);
+      border: 1px solid rgba(244, 63, 94, 0.24);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+    .trap-item:last-child { margin-bottom: 0; }
+
+    /* Grounding Citations */
+    .source-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .source-chip {
+      font-size: 11px; color: #7dd3fc; text-decoration: none;
+      background: var(--sky-soft); border: 1px solid rgba(56,189,248,0.28);
+      padding: 4px 8px; border-radius: 999px;
+      max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    /* Chat / Improvise Tab */
+    .chat-wrap {
+      display: flex; flex-direction: column;
+      height: calc(100vh - 180px - var(--safe-top) - var(--safe-bottom));
+      min-height: 440px;
+    }
+    .chat-chips {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .chat-chips::-webkit-scrollbar { display: none; }
+    .chip-btn {
+      flex-shrink: 0;
+      background: var(--bg-soft); color: #cbd5e1;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 11.5px; font-weight: 600;
+      cursor: pointer;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 2px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 90%;
+      padding: 11px 13px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.48;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg-user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #f8fafc;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-ai {
+      align-self: flex-start;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-bottom-left-radius: 4px;
+    }
+    .upgrade-card {
+      margin-top: 10px;
+      background: linear-gradient(135deg, rgba(16,185,129,0.12), rgba(167,139,250,0.12));
+      border: 1px solid rgba(52,211,153,0.4);
+      border-radius: 12px;
+      padding: 11px;
+    }
+    .upgrade-title { font-weight: 800; color: #34d399; font-size: 13px; margin-bottom: 5px; }
+    .upgrade-list { margin: 6px 0 10px 16px; padding: 0; font-size: 12px; color: #e2e8f0; }
+    .chat-composer {
+      display: flex; gap: 8px; padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .chat-composer input { flex: 1; }
+
+    /* Sliders */
+    .slider-row { margin-bottom: 12px; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+    input[type="range"] {
+      padding: 0; height: 6px; border-radius: 999px;
+      background: var(--bg-soft); border: none; accent-color: var(--emerald);
+    }
+
+    /* Toggle Switch */
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .switch {
+      position: relative; width: 44px; height: 24px; flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-slider {
+      position: absolute; inset: 0; background: #334155;
+      border-radius: 999px; cursor: pointer; transition: 0.2s;
+    }
+    .switch-slider::before {
+      content: ""; position: absolute; left: 3px; top: 3px;
+      width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: 0.2s;
+    }
+    .switch input:checked + .switch-slider { background: var(--emerald); }
+    .switch input:checked + .switch-slider::before { transform: translateX(20px); }
+
+    /* Journal Item */
+    .journal-item {
+      background: rgba(9,14,26,0.52);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 9px;
+    }
+    .rule-item {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      background: rgba(9,14,26,0.5);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-bottom: 7px;
+      font-size: 12.5px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 0;
+      width: 100%;
+      max-width: 540px;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(8px + var(--safe-bottom));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      z-index: 50;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 4px;
+      border-radius: 12px;
+      font-size: 11px; font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .nav-btn.active {
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .nav-icon { font-size: 18px; line-height: 1; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none; align-items: flex-end; justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%; max-width: 516px;
+      max-height: 86vh; overflow-y: auto;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 16px;
+      padding-bottom: calc(18px + var(--safe-bottom));
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: calc(68px + var(--safe-top)); left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #0f172a; color: #f8fafc;
+      border: 1px solid rgba(52,211,153,0.45);
+      padding: 9px 15px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      opacity: 0; pointer-events: none; transition: 0.22s ease;
+      z-index: 100;
+      max-width: 92vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .spinner {
+      width: 15px; height: 15px; border-radius: 50%;
+      border: 2px solid rgba(3,21,14,0.28);
+      border-top-color: #03150e;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mt-8 { margin-top: 8px; }
+    .mt-12 { margin-top: 12px; }
+    .text-emerald { color: #34d399; }
+    .text-amber { color: #fbbf24; }
+    .text-rose { color: #fb7185; }
+    .text-sky { color: #7dd3fc; }
+    .text-muted { color: var(--text-muted); }
+    .small { font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">T3</div>
+        <div>
+          <div class="brand-title">NEPSE-T3 Quant</div>
+          <div class="brand-sub">
+            <span id="hdr-version">Engine v2.0</span>
+            <span>•</span>
+            <span id="hdr-api-status"><span class="dot dot-off"></span> Local Mode</span>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <span id="hdr-regime" class="pill pill-amber">AMBER</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- Android Native Install Prompt Banner -->
+      <div id="install-banner" class="install-banner">
+        <div>
+          <div style="font-weight:800;font-size:13px;">Install NEPSE-T3 App</div>
+          <div class="small text-muted">Save full-screen icon to your Home Screen</div>
+        </div>
+        <button id="btn-pwa-install" class="btn btn-primary btn-sm">Install</button>
+      </div>
+
+      <!-- ==================== TAB 1: SCAN ==================== -->
+      <section id="tab-scan" class="tab-view active">
+        <!-- Market Regime Summary -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Live Market Regime & Audit</div>
+              <div class="card-sub" id="scan-date">Verified Session: Dec 29, 2026 (Dec 30 Holiday)</div>
+            </div>
+            <span id="scan-regime-badge" class="pill pill-amber">AMBER / DEFENSIVE</span>
+          </div>
+
+          <div class="grid-3">
+            <div class="metric-box">
+              <div class="metric-label">NEPSE Close</div>
+              <div class="metric-val" id="m-index">2,556.31</div>
+              <div class="metric-note text-rose" id="m-change">-19.98 (-0.77%)</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Turnover</div>
+              <div class="metric-val" id="m-turnover">Rs 467.1 Cr</div>
+              <div class="metric-note" id="m-breadth">82 Adv / 190 Dec</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Deploy Cap</div>
+              <div class="metric-val text-amber" id="m-deploy">25–35%</div>
+              <div class="metric-note" id="m-cash">65–75% Cash</div>
+            </div>
+          </div>
+
+          <div class="audit-box">
+            <p><strong>Macro & Technical Pulse:</strong> <span id="m-macro">RSI(14) 32.5, major support 2,501.49. NRB absorbed Rs 25B excess liquidity via 1-yr bond.</span></p>
+            <p><strong>Top Sectors:</strong> <span class="text-emerald" id="m-top-sectors">Non-Life Insurance (+1.29%), Selective Hydropower</span></p>
+            <p><strong>Avoid Sector:</strong> <span class="text-rose" id="m-avoid-sector">Commercial Banks (-1.74%, -13.36 pts drag)</span></p>
+            <p><strong>Floorsheet Status:</strong> <span class="text-amber" id="m-floorsheet">Fallback Weights Active (Live floorsheet not pasted)</span></p>
+          </div>
+
+          <div id="scan-sources-wrap" style="display:none;margin-top:8px;">
+            <div class="small text-muted" style="font-weight:700;">Live Web Grounding Sources:</div>
+            <div id="scan-sources" class="source-chips"></div>
+          </div>
+
+          <div class="mt-12">
+            <button id="btn-run-scan" class="btn btn-primary btn-block">
+              <span>⚡ Run Automated Live Scan</span>
+            </button>
+          </div>
+
+          <div class="grid-2 mt-8">
+            <button id="btn-copy-prompt" class="btn btn-secondary btn-sm">📋 Copy Dynamic Prompt</button>
+            <button id="btn-open-calc" class="btn btn-sky btn-sm">🧮 NEPSE Fee/CGT Calc</button>
+          </div>
+
+          <!-- Optional Paste Live Data Drawer -->
+          <details class="drawer">
+            <summary>
+              <span>📥 Paste Today's ShareSansar / Floorsheet Notes (Optional)</span>
+              <span>▾</span>
+            </summary>
+            <div class="mt-8">
+              <textarea id="paste-market-notes" placeholder="Optional: Paste top turnovers, broker floorsheet accumulation, or ShareSansar headlines here before tapping Run Scan..."></textarea>
+              <div class="small text-muted mt-8">
+                With a <strong>Gemini API Key</strong> (set in Engine tab), the app automatically searches the live web via Google Search Grounding + analyzes anything you paste here.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Ranked Picks Container -->
+        <div class="row-between" style="margin: 14px 2px 8px;">
+          <div style="font-weight:800;font-size:15px;">Top Screened T+3 Setups</div>
+          <span class="pill pill-muted" id="picks-count-pill">3 Picks • Max 2/Sector</span>
+        </div>
+        <div id="picks-container"></div>
+
+        <!-- Popular Retail Traps -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title text-rose">🚫 Popular Retail Traps to Avoid</div>
+            <span class="pill pill-rose">T+2 Risk</span>
+          </div>
+          <div id="traps-container"></div>
+        </div>
+
+        <!-- Raw AI Fallback Output (if non-JSON live output occurs) -->
+        <div id="raw-ai-card" class="card" style="display:none;">
+          <div class="card-header">
+            <div class="card-title">Live AI Full Report</div>
+            <button class="btn btn-ghost btn-sm" onclick="document.getElementById('raw-ai-card').style.display='none'">Hide</button>
+          </div>
+          <div id="raw-ai-text" style="white-space:pre-wrap;font-size:12.5px;line-height:1.5;"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: IMPROVISE ==================== -->
+      <section id="tab-improvise" class="tab-view">
+        <div class="card" style="padding:11px 13px;">
+          <div class="row-between">
+            <div>
+              <div class="card-title">🧠 Daily Strategy Improviser</div>
+              <div class="card-sub">Chat what worked or failed — apply upgrades to Engine in 1 tap</div>
+            </div>
+            <button id="btn-clear-chat" class="btn btn-ghost btn-sm">Clear</button>
+          </div>
+        </div>
+
+        <div class="chat-wrap">
+          <div class="chat-chips">
+            <button class="chip-btn" data-prompt="Audit my Trade Journal for recurring mistakes and propose an engine upgrade.">📊 Audit My Journal</button>
+            <button class="chip-btn" data-prompt="Switch engine to strict Bear/Defensive mode: raise T+2 safety weight and cap 1 stock per sector.">🛡️ Defensive Mode</button>
+            <button class="chip-btn" data-prompt="Tighten liquidity filter to Rs 3 Cr minimum and ban stocks up more than 10% in 3 days.">💧 Tighten Liquidity</button>
+            <button class="chip-btn" data-prompt="Add a rule to avoid stocks with promoter lock-in expiring within 45 days or book close within 2 days.">🔒 Lock-In Rule</button>
+            <button class="chip-btn" data-prompt="Optimize weights for an early NEPSE bull breakout with stronger momentum focus.">🚀 Bull Breakout Mode</button>
+          </div>
+
+          <div id="chat-messages" class="chat-messages"></div>
+
+          <div class="chat-composer">
+            <input id="chat-input" type="text" placeholder="Tell Coach what happened today or what to upgrade..." />
+            <button id="btn-send-chat" class="btn btn-primary btn-sm" style="padding:0 16px;">Send</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: ENGINE ==================== -->
+      <section id="tab-engine" class="tab-view">
+        <!-- Live Gemini API Settings -->
+        <div class="card" style="border-color: rgba(56,189,248,0.35);">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🔑 Live Gemini AI & Web Search</div>
+              <div class="card-sub">Stored privately on your phone (localStorage only)</div>
+            </div>
+            <span id="api-badge" class="pill pill-muted">Not Set</span>
+          </div>
+
+          <div class="field">
+            <label for="api-key-input">Gemini API Key (Free at aistudio.google.com)</label>
+            <div class="row">
+              <input id="api-key-input" type="text" class="key-masked" placeholder="AIzaSy..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button id="btn-toggle-key" class="btn btn-secondary btn-sm" type="button">👁️</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="api-model-select">Gemini Model</label>
+              <select id="api-model-select">
+                <option value="gemini-3.8-flash">gemini-3.8-flash (Recommended)</option>
+                <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4 Everyday)</option>
+                <option value="gemini-helium">gemini-helium (Newest Fast Tier)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (High Quota / Lite)</option>
+                <option value="gemini-4-neon">gemini-4-neon (Deep Reasoning)</option>
+                <option value="custom">Custom Model ID...</option>
+              </select>
+            </div>
+            <div class="field" id="custom-model-wrap" style="display:none;">
+              <label for="api-custom-model">Custom Model ID</label>
+              <input id="api-custom-model" type="text" placeholder="e.g. gemini-3.8-flash" />
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:700;font-size:13px;">Live Google Search Grounding</div>
+              <div class="small text-muted">Searches ShareSansar, Merolagani & NRB live (toggle OFF if your free key returns a grounding/billing error)</div>
+            </div>
+            <label class="switch">
+              <input id="api-grounding-toggle" type="checkbox" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="grid-2 mt-12">
+            <button id="btn-save-api" class="btn btn-primary btn-sm">💾 Save API Settings</button>
+            <button id="btn-test-api" class="btn btn-sky btn-sm">🧪 Test Connection</button>
+          </div>
+          <div id="api-test-msg" class="small text-muted mt-8"></div>
+        </div>
+
+        <!-- Pillar Weights -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⚖️ Scoring Pillar Weights</div>
+              <div class="card-sub">Automatically injected into every Live Scan & Prompt</div>
+            </div>
+            <span id="weight-total-pill" class="pill pill-emerald">Total: 100%</span>
+          </div>
+
+          <div id="sliders-container"></div>
+
+          <div class="toggle-row mt-8">
+            <div>
+              <div style="font-weight:700;font-size:12.5px;">Auto Fallback Re-Weighting</div>
+              <div class="small text-muted">Redistributes Floorsheet weight if live broker data unavailable</div>
+            </div>
+            <label class="switch">
+              <input id="eng-fallback-toggle" type="checkbox" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Hard Disqualifiers -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🛡️ T+2 Survival & Risk Guardrails</div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>Min Turnover (Cr)</label>
+              <input id="dq-turnover" type="number" step="0.5" min="0.5" />
+            </div>
+            <div class="field">
+              <label>Max 3D Rally %</label>
+              <input id="dq-rally" type="number" step="1" min="5" />
+            </div>
+            <div class="field">
+              <label>Max / Sector</label>
+              <input id="dq-sector" type="number" step="1" min="1" max="5" />
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:700;font-size:12.5px;">RED Regime Kill-Switch</div>
+              <div class="small text-muted">Allows 0–2 picks or 100% Cash during high-volume breakdowns</div>
+            </div>
+            <label class="switch">
+              <input id="dq-killswitch" type="checkbox" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <button id="btn-save-engine" class="btn btn-secondary btn-block btn-sm mt-8">Save Engine Guardrails</button>
+        </div>
+
+        <!-- Custom Rules -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📌 Active Custom Rules</div>
+            <span id="rules-count" class="pill pill-violet">0 Rules</span>
+          </div>
+          <div id="custom-rules-list"></div>
+          <div class="row mt-8">
+            <input id="new-rule-input" type="text" placeholder="Add a custom NEPSE rule..." />
+            <button id="btn-add-rule" class="btn btn-secondary btn-sm">Add</button>
+          </div>
+        </div>
+
+        <!-- Daily Automation & Data Backup -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">⏰ Daily Automation & Backup</div>
+          </div>
+          <div class="grid-2">
+            <button id="btn-dl-ics-am" class="btn btn-amber btn-sm">📅 Sun–Thu 10:45 AM (.ics)</button>
+            <button id="btn-dl-ics-pm" class="btn btn-sky btn-sm">📅 Sun–Thu 3:15 PM (.ics)</button>
+          </div>
+          <div class="grid-2 mt-8">
+            <button id="btn-export-json" class="btn btn-secondary btn-sm">⬇️ Backup Data (.json)</button>
+            <button id="btn-import-json" class="btn btn-secondary btn-sm">⬆️ Restore Backup</button>
+            <input id="import-file-input" type="file" accept=".json" style="display:none;" />
+          </div>
+        </div>
+
+        <!-- Evolution Changelog -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🧬 Engine Evolution Changelog</div>
+            <span id="changelog-ver" class="pill pill-emerald">v2.0</span>
+          </div>
+          <div id="changelog-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: JOURNAL ==================== -->
+      <section id="tab-journal" class="tab-view">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">📒 T+3 Trade Journal & Net P&L</div>
+              <div class="card-sub">Auto-skips Nepal Fri/Sat weekend for TMS/EDIS settlement</div>
+            </div>
+            <button id="btn-audit-journal" class="btn btn-sky btn-sm">🧠 Coach Audit</button>
+          </div>
+
+          <div class="grid-3">
+            <div class="metric-box">
+              <div class="metric-label">Net Realized</div>
+              <div class="metric-val" id="j-net-pnl">Rs 0</div>
+              <div class="metric-note">After Fee + CGT</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Win Rate</div>
+              <div class="metric-val" id="j-win-rate">—</div>
+              <div class="metric-note" id="j-closed-count">0 Closed</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Active Trades</div>
+              <div class="metric-val text-sky" id="j-open-count">0</div>
+              <div class="metric-note" id="j-open-cap">Rs 0 Deployed</div>
+            </div>
+          </div>
+
+          <button id="btn-new-trade" class="btn btn-primary btn-block mt-12">➕ Log New NEPSE Trade</button>
+        </div>
+
+        <div id="journal-list"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="scan">
+        <span class="nav-icon">📡</span>
+        <span>Scan</span>
+      </button>
+      <button class="nav-btn" data-tab="improvise">
+        <span class="nav-icon">🧠</span>
+        <span>Improvise</span>
+      </button>
+      <button class="nav-btn" data-tab="engine">
+        <span class="nav-icon">⚙️</span>
+        <span>Engine</span>
+      </button>
+      <button class="nav-btn" data-tab="journal">
+        <span class="nav-icon">📒</span>
+        <span>Journal</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal: NEPSE Position & Net P&L Calculator -->
+  <div id="modal-calc" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="row-between" style="margin-bottom:12px;">
+        <div style="font-weight:800;font-size:16px;">🧮 NEPSE Position & Net P&L Calculator</div>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-calc')">✕</button>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Symbol</label>
+          <input id="calc-sym" type="text" value="NIL" />
+        </div>
+        <div class="field">
+          <label>Capital (Rs)</label>
+          <input id="calc-cap" type="number" value="150000" step="10000" />
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Entry (Rs)</label>
+          <input id="calc-entry" type="number" value="510" step="0.1" />
+        </div>
+        <div class="field">
+          <label>Target (Rs)</label>
+          <input id="calc-target" type="number" value="560" step="0.1" />
+        </div>
+        <div class="field">
+          <label>Stop (Rs)</label>
+          <input id="calc-stop" type="number" value="484" step="0.1" />
+        </div>
+      </div>
+
+      <div id="calc-output" class="audit-box"></div>
+      <div class="grid-2 mt-12">
+        <button id="btn-calc-to-journal" class="btn btn-primary btn-sm">📒 Log to Journal</button>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-calc')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Log / Close Trade -->
+  <div id="modal-trade" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="row-between" style="margin-bottom:12px;">
+        <div style="font-weight:800;font-size:16px;">➕ Log NEPSE Trade</div>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-trade')">✕</button>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Symbol</label>
+          <input id="tr-sym" type="text" placeholder="e.g. NIL" />
+        </div>
+        <div class="field">
+          <label>Sector</label>
+          <input id="tr-sector" type="text" placeholder="e.g. Non-Life Insurance" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Buy Date (NEPSE Session)</label>
+          <input id="tr-date" type="date" />
+        </div>
+        <div class="field">
+          <label>Quantity (Kitta)</label>
+          <input id="tr-qty" type="number" placeholder="e.g. 200" />
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Buy Price (Rs)</label>
+          <input id="tr-entry" type="number" step="0.1" placeholder="510" />
+        </div>
+        <div class="field">
+          <label>Target (Rs)</label>
+          <input id="tr-target" type="number" step="0.1" placeholder="560" />
+        </div>
+        <div class="field">
+          <label>T+3 Stop (Rs)</label>
+          <input id="tr-stop" type="number" step="0.1" placeholder="484" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Setup Notes / Catalyst</label>
+        <input id="tr-notes" type="text" placeholder="e.g. Jan 7 book close catalyst, bought after 11:15 AM" />
+      </div>
+      <div class="small text-sky" id="tr-t3-preview" style="margin-bottom:10px;"></div>
+      <button id="btn-save-trade" class="btn btn-primary btn-block">Save Trade to Journal</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* ============================================================
+       PWA DYNAMIC PNG ICON + MANIFEST INJECTION (iOS & Android)
+       ============================================================ */
+    (function setupPWA() {
+      try {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        // Rounded background
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(1, '#064e3b');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        const r = 104;
+        ctx.moveTo(r, 0); ctx.lineTo(size - r, 0); ctx.quadraticCurveTo(size, 0, size, r);
+        ctx.lineTo(size, size - r); ctx.quadraticCurveTo(size, size, size - r, size);
+        ctx.lineTo(r, size); ctx.quadraticCurveTo(0, size, 0, size - r);
+        ctx.lineTo(0, r); ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath(); ctx.fill();
+
+        // Subtle grid lines
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.lineWidth = 3;
+        for (let i = 1; i < 4; i++) {
+          ctx.beginPath(); ctx.moveTo(40, i * 120); ctx.lineTo(472, i * 120); ctx.stroke();
+        }
+
+        // Upward breakout arrow
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 30;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(92, 326);
+        ctx.lineTo(192, 218);
+        ctx.lineTo(264, 268);
+        ctx.lineTo(404, 126);
+        ctx.stroke();
+
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.moveTo(416, 114); ctx.lineTo(340, 126); ctx.lineTo(400, 186);
+        ctx.closePath(); ctx.fill();
+
+        // T3 NEPSE Typography
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 108px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText('T3', 84, 444);
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 48px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillText('NEPSE', 236, 438);
+
+        const pngDataUrl = canvas.toDataURL('image/png');
+
+        // Apple Touch Icon (iOS requires PNG)
+        const appleLink = document.createElement('link');
+        appleLink.rel = 'apple-touch-icon';
+        appleLink.sizes = '512x512';
+        appleLink.href = pngDataUrl;
+        document.head.appendChild(appleLink);
+
+        // Dynamic Web App Manifest
+        const manifest = {
+          name: 'NEPSE-T3 Quant Screener',
+          short_name: 'NEPSE T3',
+          description: 'Automated 3-7 Day NEPSE Swing Screener, T+3 Journal & AI Coach',
+          start_url: location.href.split('#')[0],
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#090e1a',
+          theme_color: '#090e1a',
+          icons: [
+            { src: pngDataUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: pngDataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(blob);
+        document.head.appendChild(manifestLink);
+      } catch (e) {
+        console.warn('PWA icon/manifest init skipped:', e);
+      }
+    })();
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('install-banner').classList.add('show');
+    });
+    document.getElementById('btn-pwa-install').addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('install-banner').classList.remove('show');
+    });
+
+    /* ============================================================
+       DEFAULT STATE & STORAGE
+       ============================================================ */
+    const STORAGE_KEY = 'nepse_t3_quant_state_v2';
+
+    const DEFAULT_STATE = {
+      api: {
+        key: '',
+        model: 'gemini-3.8-flash',
+        customModel: '',
+        grounding: true
+      },
+      engine: {
+        version: '2.0',
+        fallbackReweight: true,
+        weights: {
+          relStrength: 30,
+          liquidity: 25,
+          floorsheet: 20,
+          catalyst: 10,
+          t2Safety: 15
+        },
+        disqualifiers: {
+          minTurnoverCr: 2.0,
+          max3DayRallyPct: 15,
+          maxPerSector: 2,
+          killSwitch: true
+        },
+        customRules: [
+          'Avoid first 15 minutes (11:00–11:15 AM NST) opening volatility; stagger entries in 2 tranches.',
+          'Auto-reject stocks with promoter share lock-in expiring within 30 days.',
+          'Account for tiered NEPSE broker commission + 0.015% SEBON + Rs 25 DP + 7.5% Short-Term CGT.'
+        ],
+        changelog: [
+          {
+            version: '2.0',
+            date: '2026-12-30',
+            summary: 'Initialized NEPSE-T3 Quant v2.0 with T+2 delivery lock-in filter, RED regime kill-switch, max-2-per-sector diversification cap, and honest floorsheet fallback weights.'
+          }
+        ]
+      },
+      lastScan: {
+        sessionDate: 'Dec 29, 2026 (Dec 30 Tamu Lhosar Holiday)',
+        indexClose: '2,556.31',
+        indexChange: '-19.98 (-0.77%)',
+        turnover: 'Rs 467.07 Cr',
+        breadth: '82 Adv / 190 Dec',
+        regime: 'AMBER',
+        regimeLabel: 'AMBER / DEFENSIVE',
+        deployCap: '25–35%',
+        cashPct: '65–75% Cash',
+        macroPulse: 'RSI(14) 32.5, major support 2,501.49. NRB absorbed Rs 25B excess liquidity via 1-yr bond; credit demand remains soft.',
+        topSectors: 'Non-Life Insurance (+1.29%), Selective Hydropower (Rs 171 Cr turnover)',
+        avoidSector: 'Commercial Banks (-1.74%, dragging NEPSE -13.36 pts)',
+        floorsheetStatus: 'Fallback Weights Active (Live floorsheet unavailable via public feed)',
+        sources: [],
+        picks: [
+          {
+            rank: 1,
+            symbol: 'NIL',
+            sector: 'Non-Life Insurance',
+            score: 82,
+            ltp: 513.0,
+            changePct: '+2.81%',
+            entryZone: '502–514',
+            entryMid: 508,
+            targetZone: '552–568',
+            targetMid: 560,
+            stopLoss: 484,
+            netUpside: '~6.0% – 9.0%',
+            setupType: 'Catalyst + Sector Leader',
+            edge: 'Led the #1 strongest sector (+1.29%) with institutional liquidity and a Jan 7, 2027 dividend book-closure catalyst cushioning T+2 downside.',
+            bearAudit: 'If NEPSE breaks 2,501.49, pre-book-closure demand could pause toward Rs 490–495. Decide clearly whether to exit before Jan 7 adjustment.',
+            execution: 'Wait past 11:15 AM. Buy 50% near Rs 508–514, 50% on dip to Rs 502. Take partial profit at Rs 552+; hard T+3 exit below Rs 484.'
+          },
+          {
+            rank: 2,
+            symbol: 'PHCL',
+            sector: 'Hydropower',
+            score: 78,
+            ltp: 369.9,
+            changePct: '+1.62%',
+            entryZone: '360–368',
+            entryMid: 364,
+            targetZone: '398–412',
+            targetMid: 405,
+            stopLoss: 348,
+            netUpside: '~6.0% – 9.5%',
+            setupType: 'Tight Base Absorption',
+            edge: 'Absorbed ~Rs 6 Cr turnover inside a tight Rs 9 intraday band during a red tape (190 decliners), signaling quiet accumulation.',
+            bearAudit: 'High beta to retail panic if heavyweight banks drop another 25+ pts; profit-takers could test Rs 350 during T+2 lock-in.',
+            execution: 'Do not chase above Rs 372. Place staggered bids in Rs 360–368 after 11:15 AM. Target Rs 398–412; cut on T+3 morning below Rs 348.'
+          },
+          {
+            rank: 3,
+            symbol: 'GHL',
+            sector: 'Hydropower',
+            score: 76,
+            ltp: 303.9,
+            changePct: '+5.52%',
+            entryZone: '290–299',
+            entryMid: 295,
+            targetZone: '328–342',
+            targetMid: 335,
+            stopLoss: 278,
+            netUpside: '~7.0% – 11.5%',
+            setupType: 'Volume-Confirmed Breakout (Pullback Only)',
+            edge: 'Standout green hydropower turnover surge (Rs 11.63 Cr across 388k shares), giving deep liquidity for clean T+3 to T+7 exits.',
+            bearAudit: 'Already gained +5.52% in one session; chasing a morning gap-up above Rs 305 creates severe T+2 trap risk.',
+            execution: 'Strict pullback entry only if morning dips into Rs 290–299 and stabilizes. Target Rs 328–342; hard T+3 invalidation at Rs 278.'
+          }
+        ],
+        traps: [
+          { symbol: 'BFC', detail: 'Rs 545 (+11.91%) — Fails Extended Chase filter; single-day vertical spike risks violent T+2 pullback.' },
+          { symbol: 'RBCL', detail: 'Rs 14,900 (+5.60%) — Fails Liquidity Trap filter; only 230 shares traded (high exit slippage).' },
+          { symbol: 'ALBSL / SINDU', detail: '-8.34% / -7.17% — Active heavy distribution; avoid catching falling knives during T+2 settlement.' }
+        ]
+      },
+      chat: [
+        {
+          role: 'ai',
+          text: 'Welcome to NEPSE-T3 Strategy Coach (Engine v2.0). Tell me what worked, what trapped you during T+2 settlement, or tap a quick chip above — I can propose live upgrades you apply to your Engine with 1 tap.'
+        }
+      ],
+      journal: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        const mergedApi = { ...DEFAULT_STATE.api, ...(parsed.api || {}) };
+        if (mergedApi.model === 'gemini-2.5-flash' || mergedApi.model === 'gemini-2.5-pro') {
+          mergedApi.model = 'gemini-3.8-flash';
+        }
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          api: mergedApi,
+          engine: {
+            ...DEFAULT_STATE.engine,
+            ...(parsed.engine || {}),
+            weights: { ...DEFAULT_STATE.engine.weights, ...(parsed.engine?.weights || {}) },
+            disqualifiers: { ...DEFAULT_STATE.engine.disqualifiers, ...(parsed.engine?.disqualifiers || {}) }
+          }
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateHeaderBadges();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    /* ============================================================
+       NEPSE EXACT FEE, CGT & T+3 TRADING CALENDAR MATH
+       ============================================================ */
+    function nepseBrokerFee(amount) {
+      let rate = 0.0024;
+      if (amount <= 50000) rate = 0.0036;
+      else if (amount <= 500000) rate = 0.0033;
+      else if (amount <= 2000000) rate = 0.0031;
+      else if (amount <= 10000000) rate = 0.0027;
+      return Math.max(10, amount * rate);
+    }
+
+    function calcNepseTrade(entryPrice, exitPrice, qty, isLongTerm = false) {
+      const buyVal = entryPrice * qty;
+      const buyBroker = nepseBrokerFee(buyVal);
+      const buySebon = buyVal * 0.00015;
+      const buyDp = 25;
+      const totalBuyCost = buyVal + buyBroker + buySebon + buyDp;
+
+      const sellVal = exitPrice * qty;
+      const sellBroker = nepseBrokerFee(sellVal);
+      const sellSebon = sellVal * 0.00015;
+      const sellDp = 25;
+      const netSellBeforeCgt = sellVal - sellBroker - sellSebon - sellDp;
+
+      const profitBeforeCgt = netSellBeforeCgt - totalBuyCost;
+      const cgtRate = isLongTerm ? 0.05 : 0.075;
+      const cgt = profitBeforeCgt > 0 ? profitBeforeCgt * cgtRate : 0;
+      const netProfit = profitBeforeCgt - cgt;
+      const netPct = totalBuyCost > 0 ? (netProfit / totalBuyCost) * 100 : 0;
+      const totalCharges = buyBroker + buySebon + buyDp + sellBroker + sellSebon + sellDp + cgt;
+      const breakEven = qty > 0 ? (totalBuyCost + sellBroker + sellSebon + sellDp) / qty : 0;
+
+      return {
+        buyVal, totalBuyCost, sellVal, cgt, totalCharges, netProfit, netPct, breakEven
+      };
+    }
+
+    // Add N NEPSE trading days (Sun=0..Thu=4; skip Fri=5, Sat=6)
+    function addNepseTradingDays(dateStr, tradingDays) {
+      const parts = dateStr.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      let added = 0;
+      while (added < tradingDays) {
+        d.setDate(d.getDate() + 1);
+        const dow = d.getDay();
+        if (dow !== 5 && dow !== 6) added++;
+      }
+      return d;
+    }
+
+    function fmtDateShort(d) {
+      return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function fmtRs(num) {
+      return 'Rs ' + Math.round(num).toLocaleString('en-IN');
+    }
+
+    /* ============================================================
+       DYNAMIC MASTER PROMPT COMPILER (REFLECTS ENGINE UPGRADES)
+       ============================================================ */
+    function compileMasterPrompt(extraNotes = '') {
+      const e = state.engine;
+      const w = e.weights;
+      const dq = e.disqualifiers;
+      const todayStr = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+      return `# ROLE & ENGINE (NEPSE-T3-QUANT v${e.version})
+You are NEPSE-T3-Quant, an institutional short-term quantitative and microstructure analyst for the Nepal Stock Exchange (NEPSE).
+Today's Date: ${todayStr}.
+Mission: Screen NEPSE as of today's latest completed session for the highest-probability 3-7 trading day swing setups, strictly respecting:
+- Trading Week: Sunday to Thursday (11:00 AM – 3:00 PM NST).
+- T+2/T+3 Delivery Lock-In: No short-selling; bought shares cannot be sold until credited to Demat/TMS (~T+2/T+3). Every pick MUST survive 3 locked-in sessions.
+- Friction: Account for tiered NEPSE broker fee + 0.015% SEBON + Rs 25 DP each side + 7.5% Short-Term CGT.
+
+# ACTIVE SCORING PILLARS (Total 100%)
+- Multi-Day Relative Strength & Base Structure: ${w.relStrength}%
+- Liquidity & Volume Acceleration: ${w.liquidity}%
+- Floorsheet / Broker Accumulation: ${w.floorsheet}% ${e.fallbackReweight ? '(If unavailable live, set to 0% and redistribute proportionally without hallucinating broker IDs)' : ''}
+- Immediate 3-10 Day Catalyst: ${w.catalyst}%
+- T+2 Downside Cushion & Fundamental Safety: ${w.t2Safety}%
+
+# HARD DISQUALIFIERS
+- Reject daily turnover below Rs ${dq.minTurnoverCr} Crore.
+- Reject stocks rallied >${dq.max3DayRallyPct}% in last 3 sessions or locked at consecutive positive circuits.
+- Portfolio Cap: Maximum ${dq.maxPerSector} stock(s) from the same sector.
+- RED Regime Kill-Switch: ${dq.killSwitch ? 'ENABLED (Output 0-2 defensive picks or 100% Cash in high-volume breakdown)' : 'Disabled'}.
+
+# ACTIVE CUSTOM RULES
+${e.customRules.map((r, i) => `${i + 1}. ${r}`).join('\n')}
+${extraNotes ? `\n# USER-PROVIDED LIVE MARKET / FLOORSHEET NOTES\n${extraNotes}\n` : ''}
+Use live Google Search (ShareSansar, Merolagani, NepseAlpha, NRB) to verify the exact latest NEPSE close, turnover, sub-indices, and active gainers/turnovers. NEVER fabricate LTP or turnover.`;
+    }
+
+    /* ============================================================
+       LIVE GEMINI REST API HELPER (v1beta + Google Search Grounding)
+       ============================================================ */
+    function getActiveModel() {
+      if (state.api.model === 'custom' && state.api.customModel.trim()) {
+        return state.api.customModel.trim();
+      }
+      return state.api.model || 'gemini-3.8-flash';
+    }
+
+    async function callGeminiAPI({ prompt, systemInstruction = '', useSearch = false }) {
+      const apiKey = (state.api.key || '').trim();
+      if (!apiKey) throw new Error('NO_API_KEY');
+
+      const model = getActiveModel();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+      const body = {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.35 }
+      };
+      if (systemInstruction) {
+        body.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+      if (useSearch) {
+        body.tools = [{ google_search: {} }];
+      }
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify(body)
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data?.error?.message || `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+
+      const candidate = data?.candidates?.[0];
+      const parts = candidate?.content?.parts || [];
+      const text = parts.map(p => p.text || '').join('\n').trim();
+
+      // Extract Google Search Grounding citations if present
+      const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+      const sources = [];
+      const seen = new Set();
+      for (const ch of chunks) {
+        const web = ch?.web;
+        if (web?.uri && !seen.has(web.uri)) {
+          seen.add(web.uri);
+          sources.push({ title: web.title || web.uri, uri: web.uri });
+        }
+      }
+      return { text, sources };
+    }
+
+    function extractJsonBlock(text) {
+      if (!text) return null;
+      const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      const raw = fenced ? fenced[1].trim() : text.trim();
+      const firstBrace = raw.indexOf('{');
+      const lastBrace = raw.lastIndexOf('}');
+      if (firstBrace === -1 || lastBrace === -1) return null;
+      try {
+        return JSON.parse(raw.slice(firstBrace, lastBrace + 1));
+      } catch {
+        return null;
+      }
+    }
+
+    /* ============================================================
+       UI RENDERERS
+       ============================================================ */
+    function updateHeaderBadges() {
+      document.getElementById('hdr-version').textContent = `Engine v${state.engine.version}`;
+      const hasKey = Boolean(state.api.key && state.api.key.trim().length > 10);
+      const apiStatus = document.getElementById('hdr-api-status');
+      const apiBadge = document.getElementById('api-badge');
+
+      if (hasKey) {
+        apiStatus.innerHTML = `<span class="dot dot-live"></span> Live AI (${getActiveModel().replace('gemini-', 'G-')})`;
+        apiBadge.className = 'pill pill-emerald';
+        apiBadge.textContent = state.api.grounding ? 'Live + Web Search' : 'Live AI Ready';
+      } else {
+        apiStatus.innerHTML = `<span class="dot dot-off"></span> Offline / Prompt Mode`;
+        apiBadge.className = 'pill pill-muted';
+        apiBadge.textContent = 'Not Set';
+      }
+
+      const reg = (state.lastScan.regime || 'AMBER').toUpperCase();
+      const hdrReg = document.getElementById('hdr-regime');
+      const scanReg = document.getElementById('scan-regime-badge');
+      const cls = reg === 'GREEN' ? 'pill-emerald' : reg === 'RED' ? 'pill-rose' : 'pill-amber';
+      hdrReg.className = `pill ${cls}`;
+      hdrReg.textContent = reg;
+      scanReg.className = `pill ${cls}`;
+      scanReg.textContent = state.lastScan.regimeLabel || reg;
+    }
+
+    function renderScan() {
+      const s = state.lastScan;
+      document.getElementById('scan-date').textContent = `Verified Session: ${s.sessionDate}`;
+      document.getElementById('m-index').textContent = s.indexClose;
+      const chEl = document.getElementById('m-change');
+      chEl.textContent = s.indexChange;
+      chEl.className = `metric-note ${String(s.indexChange).includes('-') ? 'text-rose' : 'text-emerald'}`;
+      document.getElementById('m-turnover').textContent = s.turnover;
+      document.getElementById('m-breadth').textContent = s.breadth;
+      document.getElementById('m-deploy').textContent = s.deployCap;
+      document.getElementById('m-cash').textContent = s.cashPct;
+      document.getElementById('m-macro').textContent = s.macroPulse;
+      document.getElementById('m-top-sectors').textContent = s.topSectors;
+      document.getElementById('m-avoid-sector').textContent = s.avoidSector;
+      document.getElementById('m-floorsheet').textContent = s.floorsheetStatus;
+
+      // Grounding Sources
+      const srcWrap = document.getElementById('scan-sources-wrap');
+      const srcList = document.getElementById('scan-sources');
+      if (s.sources && s.sources.length) {
+        srcWrap.style.display = 'block';
+        srcList.innerHTML = s.sources.slice(0, 6).map(src =>
+          `<a class="source-chip" href="${escapeAttr(src.uri)}" target="_blank" rel="noopener">🔗 ${escapeHtml(src.title)}</a>`
+        ).join('');
+      } else {
+        srcWrap.style.display = 'none';
+      }
+
+      // Picks
+      const picks = s.picks || [];
+      document.getElementById('picks-count-pill').textContent =
+        `${picks.length} Pick${picks.length === 1 ? '' : 's'} • Max ${state.engine.disqualifiers.maxPerSector}/Sector`;
+
+      const pc = document.getElementById('picks-container');
+      if (!picks.length) {
+        pc.innerHTML = `<div class="card"><div class="card-title text-rose">🛡️ Kill-Switch Active — 100% Cash Recommended</div><p class="small text-muted">No NEPSE scripts passed your current T+2 survival & liquidity filters today. Preserving capital is a winning trade.</p></div>`;
+      } else {
+        pc.innerHTML = picks.map((p, idx) => `
+          <div class="stock-card">
+            <div class="stock-top">
+              <div>
+                <div class="stock-sym">
+                  <span class="rank-badge">#${p.rank || idx + 1}</span>
+                  <span>${escapeHtml(p.symbol)}</span>
+                  <span class="pill pill-muted">${escapeHtml(p.sector)}</span>
+                </div>
+                <div class="small text-muted" style="margin-top:4px;">${escapeHtml(p.setupType || '')}</div>
+              </div>
+              <div class="score-ring">
+                <div class="score-num">${p.score || '—'}</div>
+                <div class="score-lbl">SCORE /100</div>
+              </div>
+            </div>
+
+            <div class="price-strip">
+              <div class="price-cell">
+                <div class="lbl">Last Close</div>
+                <div class="val">${p.ltp}</div>
+                <div class="small ${String(p.changePct).includes('-') ? 'text-rose' : 'text-emerald'}">${escapeHtml(p.changePct || '')}</div>
+              </div>
+              <div class="price-cell">
+                <div class="lbl">Buy Zone</div>
+                <div class="val text-sky">${escapeHtml(p.entryZone)}</div>
+              </div>
+              <div class="price-cell">
+                <div class="lbl">T+3 Target</div>
+                <div class="val text-emerald">${escapeHtml(p.targetZone)}</div>
+              </div>
+              <div class="price-cell">
+                <div class="lbl">Hard Stop</div>
+                <div class="val text-rose">${p.stopLoss}</div>
+              </div>
+            </div>
+
+            <div class="row-between small" style="margin-bottom:6px;">
+              <span>Est. Net Upside (After Fee & 7.5% CGT): <strong class="text-emerald">${escapeHtml(p.netUpside || '')}</strong></span>
+            </div>
+
+            <details class="drawer">
+              <summary><span>🔍 T+2 Lock-In Audit & Execution Plan</span><span>▾</span></summary>
+              <div class="audit-box">
+                <p><strong>3–7 Day Edge:</strong> ${escapeHtml(p.edge)}</p>
+                <p><strong class="text-amber">T+2 Bear Steelman:</strong> ${escapeHtml(p.bearAudit)}</p>
+                <p><strong class="text-sky">Execution Protocol:</strong> ${escapeHtml(p.execution)}</p>
+              </div>
+            </details>
+
+            <div class="grid-2 mt-8">
+              <button class="btn btn-sky btn-sm" onclick="openCalcForPick(${idx})">🧮 Size Position</button>
+              <button class="btn btn-secondary btn-sm" onclick="openTradeForPick(${idx})">📒 Log Trade</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Traps
+      const tc = document.getElementById('traps-container');
+      const traps = s.traps || [];
+      tc.innerHTML = traps.length
+        ? traps.map(t => `<div class="trap-item"><div><strong class="text-rose">${escapeHtml(t.symbol)}</strong> — ${escapeHtml(t.detail)}</div></div>`).join('')
+        : '<div class="small text-muted">No retail traps flagged in this scan.</div>';
+
+      updateHeaderBadges();
+    }
+
+    function renderEngine() {
+      // API settings
+      document.getElementById('api-key-input').value = state.api.key || '';
+      const sel = document.getElementById('api-model-select');
+      const presets = ['gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-helium', 'gemini-3.5-flash-lite', 'gemini-4-neon'];
+      if (presets.includes(state.api.model)) {
+        sel.value = state.api.model;
+        document.getElementById('custom-model-wrap').style.display = 'none';
+      } else {
+        sel.value = 'custom';
+        document.getElementById('custom-model-wrap').style.display = 'block';
+        document.getElementById('api-custom-model').value = state.api.customModel || state.api.model;
+      }
+      document.getElementById('api-grounding-toggle').checked = Boolean(state.api.grounding);
+
+      // Sliders
+      const meta = [
+        { key: 'relStrength', label: 'A. Multi-Day Relative Strength & Base' },
+        { key: 'liquidity', label: 'B. Liquidity & Volume Acceleration' },
+        { key: 'floorsheet', label: 'C. Floorsheet / Smart-Money Absorption' },
+        { key: 'catalyst', label: 'D. Immediate 3–10 Day Catalyst' },
+        { key: 't2Safety', label: 'E. T+2 Downside Cushion & Safety Floor' }
+      ];
+      const sc = document.getElementById('sliders-container');
+      sc.innerHTML = meta.map(m => `
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>${m.label}</span>
+            <strong id="wval-${m.key}" class="text-emerald">${state.engine.weights[m.key]}%</strong>
+          </div>
+          <input type="range" min="0" max="60" step="5" value="${state.engine.weights[m.key]}" data-wkey="${m.key}" class="weight-slider" />
+        </div>
+      `).join('');
+
+      sc.querySelectorAll('.weight-slider').forEach(sl => {
+        sl.addEventListener('input', (e) => {
+          const k = e.target.dataset.wkey;
+          state.engine.weights[k] = Number(e.target.value);
+          document.getElementById(`wval-${k}`).textContent = `${e.target.value}%`;
+          updateWeightTotal();
+          saveState();
+        });
+      });
+      updateWeightTotal();
+
+      document.getElementById('eng-fallback-toggle').checked = Boolean(state.engine.fallbackReweight);
+      document.getElementById('dq-turnover').value = state.engine.disqualifiers.minTurnoverCr;
+      document.getElementById('dq-rally').value = state.engine.disqualifiers.max3DayRallyPct;
+      document.getElementById('dq-sector').value = state.engine.disqualifiers.maxPerSector;
+      document.getElementById('dq-killswitch').checked = Boolean(state.engine.disqualifiers.killSwitch);
+
+      // Custom Rules
+      const rules = state.engine.customRules || [];
+      document.getElementById('rules-count').textContent = `${rules.length} Rules`;
+      document.getElementById('custom-rules-list').innerHTML = rules.map((r, i) => `
+        <div class="rule-item">
+          <span>${escapeHtml(r)}</span>
+          <button class="btn btn-ghost btn-sm" style="padding:3px 7px;" onclick="deleteRule(${i})">✕</button>
+        </div>
+      `).join('') || '<div class="small text-muted">No custom rules yet.</div>';
+
+      // Changelog
+      document.getElementById('changelog-ver').textContent = `v${state.engine.version}`;
+      const logs = state.engine.changelog || [];
+      document.getElementById('changelog-list').innerHTML = logs.slice().reverse().map(c => `
+        <div class="rule-item" style="flex-direction:column;gap:3px;">
+          <div class="row-between" style="width:100%;">
+            <strong class="text-emerald">v${escapeHtml(c.version)}</strong>
+            <span class="small text-muted">${escapeHtml(c.date)}</span>
+          </div>
+          <div class="small">${escapeHtml(c.summary)}</div>
+        </div>
+      `).join('');
+    }
+
+    function updateWeightTotal() {
+      const w = state.engine.weights;
+      const sum = w.relStrength + w.liquidity + w.floorsheet + w.catalyst + w.t2Safety;
+      const pill = document.getElementById('weight-total-pill');
+      pill.textContent = `Total: ${sum}%`;
+      pill.className = sum === 100 ? 'pill pill-emerald' : 'pill pill-rose';
+    }
+
+    function renderChat() {
+      const box = document.getElementById('chat-messages');
+      box.innerHTML = state.chat.map((m, idx) => {
+        if (m.role === 'user') {
+          return `<div class="msg msg-user">${escapeHtml(m.text)}</div>`;
+        }
+        let upgradeHtml = '';
+        if (m.upgrade) {
+          const u = m.upgrade;
+          const applied = Boolean(m.applied);
+          upgradeHtml = `
+            <div class="upgrade-card">
+              <div class="upgrade-title">✨ Proposed Engine Upgrade → v${escapeHtml(u.nextVersion)}</div>
+              <div class="small">${escapeHtml(u.summary)}</div>
+              <ul class="upgrade-list">
+                ${(u.changes || []).map(ch => `<li>${escapeHtml(ch)}</li>`).join('')}
+              </ul>
+              <button class="btn ${applied ? 'btn-secondary' : 'btn-primary'} btn-sm btn-block"
+                ${applied ? 'disabled' : `onclick="applyUpgrade(${idx})"`}>
+                ${applied ? '✅ Applied to Engine' : '⚡ Apply Upgrade to Engine'}
+              </button>
+            </div>
+          `;
+        }
+        return `<div class="msg msg-ai">${escapeHtml(m.text)}${upgradeHtml}</div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderJournal() {
+      const list = state.journal || [];
+      let totalRealized = 0, wins = 0, closed = 0, openCount = 0, openCap = 0;
+
+      list.forEach(t => {
+        if (t.status === 'closed') {
+          closed++;
+          totalRealized += t.netProfit || 0;
+          if ((t.netProfit || 0) > 0) wins++;
+        } else {
+          openCount++;
+          openCap += (t.entry * t.qty);
+        }
+      });
+
+      const pnlEl = document.getElementById('j-net-pnl');
+      pnlEl.textContent = (totalRealized >= 0 ? '+' : '-') + fmtRs(Math.abs(totalRealized));
+      pnlEl.className = `metric-val ${totalRealized >= 0 ? 'text-emerald' : 'text-rose'}`;
+      document.getElementById('j-win-rate').textContent = closed ? `${Math.round((wins / closed) * 100)}%` : '—';
+      document.getElementById('j-closed-count').textContent = `${closed} Closed`;
+      document.getElementById('j-open-count').textContent = String(openCount);
+      document.getElementById('j-open-cap').textContent = `${fmtRs(openCap)} Open`;
+
+      const container = document.getElementById('journal-list');
+      if (!list.length) {
+        container.innerHTML = `<div class="card"><div class="small text-muted">No trades logged yet. Tap <strong>Log Trade</strong> on any screened pick or click <strong>Log New NEPSE Trade</strong> above to track exact T+3 settlement & net P&L.</div></div>`;
+        return;
+      }
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      container.innerHTML = list.slice().reverse().map((t, revIdx) => {
+        const idx = list.length - 1 - revIdx;
+        const t3Date = addNepseTradingDays(t.buyDate, 3);
+        const isLocked = t.status === 'open' && today < t3Date;
+
+        return `
+          <div class="journal-item">
+            <div class="row-between">
+              <div class="row">
+                <strong style="font-size:15px;">${escapeHtml(t.symbol)}</strong>
+                <span class="pill ${t.status === 'closed' ? (t.netProfit >= 0 ? 'pill-emerald' : 'pill-rose') : (isLocked ? 'pill-amber' : 'pill-sky')}">
+                  ${t.status === 'closed' ? (t.netProfit >= 0 ? 'WIN' : 'LOSS') : (isLocked ? '🔒 T+2 LOCKED' : '✅ READY TO SELL')}
+                </span>
+              </div>
+              <button class="btn btn-ghost btn-sm" style="padding:3px 7px;" onclick="deleteTrade(${idx})">🗑️</button>
+            </div>
+            <div class="small text-muted mt-8">
+              Bought <strong>${t.qty} kitta</strong> @ Rs ${t.entry} on ${escapeHtml(t.buyDate)} • Safe T+3 Sell: <strong class="text-sky">${fmtDateShort(t3Date)}</strong>
+            </div>
+            <div class="small text-muted">Target: Rs ${t.target || '—'} | Stop: Rs ${t.stop || '—'} ${t.notes ? `• ${escapeHtml(t.notes)}` : ''}</div>
+            ${t.status === 'closed'
+              ? `<div class="mt-8 small">Exited @ <strong>Rs ${t.exitPrice}</strong> → Net P&L (after fees & CGT): <strong class="${t.netProfit >= 0 ? 'text-emerald' : 'text-rose'}">${t.netProfit >= 0 ? '+' : '-'}${fmtRs(Math.abs(t.netProfit))} (${t.netPct.toFixed(2)}%)</strong></div>`
+              : `<div class="row mt-8">
+                  <input id="exit-inp-${idx}" type="number" step="0.1" placeholder="Exit Price (Rs)" style="padding:7px 10px;font-size:12.5px;" />
+                  <button class="btn btn-emerald btn-primary btn-sm" onclick="closeTrade(${idx})">Close</button>
+                </div>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ============================================================
+       AUTOMATED DAILY LIVE SCAN EXECUTION
+       ============================================================ */
+    document.getElementById('btn-run-scan').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-run-scan');
+      const notes = document.getElementById('paste-market-notes').value.trim();
+
+      if (!state.api.key || state.api.key.trim().length < 10) {
+        // Offline / No API key flow: copy compiled prompt & guide user
+        const promptText = compileMasterPrompt(notes);
+        try { await navigator.clipboard.writeText(promptText); } catch {}
+        showToast('No API key set — Dynamic Prompt copied! Add free Gemini key in Engine tab for 1-tap live scans.');
+        switchTab('engine');
+        document.getElementById('api-key-input').focus();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span><span>Scanning Live NEPSE via Gemini...</span>`;
+      document.getElementById('raw-ai-card').style.display = 'none';
+
+      const jsonSchemaInstruction = `
+CRITICAL OUTPUT FORMAT:
+After researching today's live NEPSE data via Google Search, respond ONLY with a valid JSON object inside a \`\`\`json ... \`\`\` code block matching this exact schema:
+{
+  "sessionDate": "e.g. Dec 31, 2026",
+  "indexClose": "e.g. 2,568.40",
+  "indexChange": "e.g. +12.09 (+0.47%)",
+  "turnover": "e.g. Rs 512.4 Cr",
+  "breadth": "e.g. 142 Adv / 98 Dec",
+  "regime": "GREEN | AMBER | RED",
+  "regimeLabel": "e.g. AMBER / SELECTIVE",
+  "deployCap": "e.g. 30-45%",
+  "cashPct": "e.g. 55-70% Cash",
+  "macroPulse": "1-2 concise sentences on technical support/resistance & NRB/macro context",
+  "topSectors": "Top 2 strongest rotating sub-indices",
+  "avoidSector": "1 weakest sub-index to avoid",
+  "floorsheetStatus": "Verified Live OR Fallback Weights Active (Unavailable via web)",
+  "picks": [
+    {
+      "rank": 1,
+      "symbol": "SYMBOL",
+      "sector": "Sector Name",
+      "score": 84,
+      "ltp": 513.0,
+      "changePct": "+2.81%",
+      "entryZone": "502-514",
+      "entryMid": 508,
+      "targetZone": "552-568",
+      "targetMid": 560,
+      "stopLoss": 484,
+      "netUpside": "~6.0% - 9.0%",
+      "setupType": "Base Breakout / Pullback / Catalyst",
+      "edge": "Concrete multi-day evidence with verified numbers.",
+      "bearAudit": "T+2 lock-in worst-case risk and overhead supply.",
+      "execution": "After 11:15 AM staggered entry + T+3 exit plan."
+    }
+  ],
+  "traps": [
+    { "symbol": "SYM", "detail": "Exact reason it fails liquidity or T+2 over-extension filter." }
+  ]
+}
+If RED kill-switch recommends 100% cash, return an empty "picks": [] array. Never exceed maxPerSector.`;
+
+      try {
+        const res = await callGeminiAPI({
+          prompt: compileMasterPrompt(notes) + '\n' + jsonSchemaInstruction,
+          useSearch: Boolean(state.api.grounding)
+        });
+
+        const parsed = extractJsonBlock(res.text);
+        if (parsed && parsed.indexClose) {
+          state.lastScan = {
+            ...state.lastScan,
+            ...parsed,
+            sources: res.sources || []
+          };
+          saveState();
+          renderScan();
+          showToast(`✅ Live Scan Updated (${parsed.sessionDate || 'Latest'})`);
+        } else {
+          document.getElementById('raw-ai-card').style.display = 'block';
+          document.getElementById('raw-ai-text').textContent = res.text || 'Empty response from model.';
+          showToast('Live AI responded (shown below)');
+        }
+      } catch (err) {
+        const hint = state.api.grounding && /search|grounding|billing|quota|tool/i.test(err.message)
+          ? ' (Try toggling Live Web Search OFF in Engine tab)'
+          : '';
+        showToast(`Scan Error: ${err.message}${hint}`);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>⚡ Run Automated Live Scan</span>`;
+      }
+    });
+
+    document.getElementById('btn-copy-prompt').addEventListener('click', async () => {
+      const notes = document.getElementById('paste-market-notes').value.trim();
+      const promptText = compileMasterPrompt(notes);
+      try {
+        await navigator.clipboard.writeText(promptText);
+        showToast(`📋 Master Prompt v${state.engine.version} copied!`);
+      } catch {
+        prompt('Copy your compiled NEPSE prompt:', promptText);
+      }
+    });
+
+    /* ============================================================
+       IMPROVISE TAB: SELF-UPGRADING STRATEGY COACH
+       ============================================================ */
+    function bumpMinorVersion(verStr) {
+      const parts = String(verStr || '2.0').split('.').map(Number);
+      const major = isNaN(parts[0]) ? 2 : parts[0];
+      const minor = isNaN(parts[1]) ? 0 : parts[1];
+      return `${major}.${minor + 1}`;
+    }
+
+    function localCoachResponse(userMsg) {
+      const lower = userMsg.toLowerCase();
+      const nextVer = bumpMinorVersion(state.engine.version);
+
+      if (lower.includes('defensive') || lower.includes('bear') || lower.includes('safe')) {
+        return {
+          text: 'Good call. In weak or drifting NEPSE sessions, T+2 settlement lock-in magnifies drawdowns. Shifting weight toward T+2 Cushion and capping sector exposure to 1 stock protects your capital.',
+          upgrade: {
+            nextVersion: nextVer,
+            summary: 'Bear / Defensive Capital Preservation Mode',
+            changes: [
+              'Raise T+2 Safety Cushion weight to 30% and Liquidity to 30%',
+              'Cap Max Picks Per Sector to 1 (eliminates sector-wide wipeouts)',
+              'Enable strict RED Regime Kill-Switch'
+            ],
+            weights: { relStrength: 20, liquidity: 30, floorsheet: 10, catalyst: 10, t2Safety: 30 },
+            disqualifiers: { maxPerSector: 1, max3DayRallyPct: 10, killSwitch: true },
+            addRule: 'Defensive Mode: Require positive close in upper 30% of intraday range before considering entry.'
+          }
+        };
+      }
+
+      if (lower.includes('bull') || lower.includes('breakout') || lower.includes('aggressive')) {
+        return {
+          text: 'In early NEPSE bull breakouts, relative strength leaders with volume surges outperform slow dividend plays. Here is a momentum-tilted engine configuration while keeping your T+2 guardrails intact:',
+          upgrade: {
+            nextVersion: nextVer,
+            summary: 'Bull Breakout Momentum Configuration',
+            changes: [
+              'Boost Multi-Day Relative Strength to 35% & Liquidity to 25%',
+              'Allow up to 2 picks per leading sector & max 3-day rally up to 18%',
+              'Add volume-expansion breakout rule'
+            ],
+            weights: { relStrength: 35, liquidity: 25, floorsheet: 20, catalyst: 10, t2Safety: 10 },
+            disqualifiers: { maxPerSector: 2, max3DayRallyPct: 18 },
+            addRule: 'Bull Breakout Mode: Prioritize scripts breaking 20-day consolidation with >=1.8x average daily turnover.'
+          }
+        };
+      }
+
+      if (lower.includes('liquid') || lower.includes('turnover') || lower.includes('10%') || lower.includes('chase')) {
+        return {
+          text: 'Tightening liquidity and capping 3-day chase limits directly eliminates operator spikes and illiquid traps like RBCL or thin micro-caps.',
+          upgrade: {
+            nextVersion: nextVer,
+            summary: 'Strict Liquidity & Anti-Chase Hardening',
+            changes: [
+              'Raise minimum daily turnover disqualifier to Rs 3.0 Crore',
+              'Tighten Max 3-Day Rally cap to 10% (prevents T+2 top-ticking)',
+              'Add exit-slippage liquidity check rule'
+            ],
+            disqualifiers: { minTurnoverCr: 3.0, max3DayRallyPct: 10 },
+            addRule: 'Reject any stock where Rs 10 lakh order exceeds 5% of daily turnover (protects T+3 exit liquidity).'
+          }
+        };
+      }
+
+      if (lower.includes('lock-in') || lower.includes('promoter') || lower.includes('book close')) {
+        return {
+          text: 'Promoter lock-in unlocks and poorly timed book-closure entries are silent killers on NEPSE. Let us hardcode a stricter supply-overhang filter into your engine.',
+          upgrade: {
+            nextVersion: nextVer,
+            summary: 'Supply Overhang & Book-Closure Protection',
+            changes: [
+              'Extend promoter share lock-in ban window to 45 days',
+              'Flag book-closure dates within 2 trading days to avoid unintended price-adjustment traps'
+            ],
+            addRule: 'Reject scripts with promoter lock-in expiry within 45 days or unverified book-closure within 2 trading days.'
+          }
+        };
+      }
+
+      if (lower.includes('audit') || lower.includes('journal')) {
+        const closed = state.journal.filter(t => t.status === 'closed');
+        if (!closed.length) {
+          return {
+            text: `You currently have ${state.journal.length} open trade(s) and 0 closed trades in your Journal. Log and close a few trades (or add your Gemini API key in the Engine tab for deep personalized coaching), and I will detect exact pattern leaks in your win rate and T+2 stops.`
+          };
+        }
+        const losses = closed.filter(t => (t.netProfit || 0) < 0);
+        const winRate = Math.round(((closed.length - losses.length) / closed.length) * 100);
+        return {
+          text: `Journal Audit: ${closed.length} closed trades, ${winRate}% win rate. ${losses.length > 0 ? 'To reduce losing T+2 swings, I recommend tightening your chase cap and boosting T+2 Downside Cushion weight.' : 'Strong discipline so far! Keep enforcing your staggered 11:15 AM entries and avoid over-sizing during AMBER regimes.'}`,
+          upgrade: losses.length > 0 ? {
+            nextVersion: nextVer,
+            summary: 'Post-Audit Drawdown Reduction Upgrade',
+            changes: [
+              'Increase T+2 Downside Cushion weight by +5%',
+              'Reduce Max 3-Day Rally chase limit to 12%',
+              'Add mandatory 2-tranche pullback entry rule'
+            ],
+            weights: {
+              ...state.engine.weights,
+              t2Safety: Math.min(40, state.engine.weights.t2Safety + 5),
+              relStrength: Math.max(15, state.engine.weights.relStrength - 5)
+            },
+            disqualifiers: { max3DayRallyPct: 12 },
+            addRule: 'Journal Audit Rule: Never deploy 100% of a position on a single green breakout candle; require intraday pullback.'
+          } : null
+        };
+      }
+
+      // Generic custom rule capture
+      return {
+        text: `Got it. Without a Gemini API key connected, I can still convert your insight directly into an Engine rule upgrade (or add your free Gemini API key in the Engine tab for full live AI strategy coaching). Would you like to apply this directly to Engine v${nextVer}?`,
+        upgrade: {
+          nextVersion: nextVer,
+          summary: 'Custom Trader Insight Rule Upgrade',
+          changes: [`Add rule: "${userMsg}"`],
+          addRule: userMsg
+        }
+      };
+    }
+
+    async function sendChatMessage(customText = null) {
+      const input = document.getElementById('chat-input');
+      const text = (customText !== null ? customText : input.value).trim();
+      if (!text) return;
+      input.value = '';
+
+      state.chat.push({ role: 'user', text });
+      saveState();
+      renderChat();
+
+      const btn = document.getElementById('btn-send-chat');
+      btn.disabled = true;
+      btn.textContent = '...';
+
+      try {
+        if (state.api.key && state.api.key.trim().length > 10) {
+          const nextVer = bumpMinorVersion(state.engine.version);
+          const coachPrompt = `You are the Chief Strategy Coach for the NEPSE-T3 Quant mobile app (current Engine v${state.engine.version}).
+Current Engine JSON: ${JSON.stringify(state.engine)}
+Recent Scan Summary: ${state.lastScan.sessionDate}, NEPSE ${state.lastScan.indexClose}, Regime ${state.lastScan.regime}, Picks: ${(state.lastScan.picks || []).map(p => p.symbol).join(', ')}
+User Trade Journal (${state.journal.length} trades): ${JSON.stringify(state.journal.slice(-10))}
+
+User message: "${text}"
+
+Respond concisely with sharp, practical NEPSE T+2/T+3 trading advice (3-5 sentences max).
+If the user is asking to improve, fix, adjust, audit, or upgrade the screening app, ALSO append a JSON block inside \`\`\`json ... \`\`\` with this exact structure (only include fields being changed; if changing weights, ensure all 5 sum to 100):
+{
+  "upgrade": {
+    "nextVersion": "${nextVer}",
+    "summary": "Short upgrade title",
+    "changes": ["Bullet 1", "Bullet 2"],
+    "weights": { "relStrength": 30, "liquidity": 25, "floorsheet": 20, "catalyst": 10, "t2Safety": 15 },
+    "disqualifiers": { "minTurnoverCr": 2.5, "max3DayRallyPct": 12, "maxPerSector": 2, "killSwitch": true },
+    "addRule": "Optional concise new rule string"
+  }
+}`;
+          const res = await callGeminiAPI({
+            prompt: coachPrompt,
+            useSearch: false
+          });
+          const parsed = extractJsonBlock(res.text);
+          const cleanText = res.text.replace(/```(?:json)?[\s\S]*?```/gi, '').trim() || 'Proposed an upgrade to your screening engine below:';
+          state.chat.push({
+            role: 'ai',
+            text: cleanText,
+            upgrade: parsed?.upgrade || null,
+            applied: false
+          });
+        } else {
+          const local = localCoachResponse(text);
+          state.chat.push({
+            role: 'ai',
+            text: local.text,
+            upgrade: local.upgrade || null,
+            applied: false
+          });
+        }
+      } catch (err) {
+        state.chat.push({
+          role: 'ai',
+          text: `Live Coach Error (${err.message}). Check your Gemini API key/model in the Engine tab.`
+        });
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send';
+        saveState();
+        renderChat();
+      }
+    }
+
+    window.applyUpgrade = function(msgIdx) {
+      const m = state.chat[msgIdx];
+      if (!m || !m.upgrade || m.applied) return;
+      const u = m.upgrade;
+
+      if (u.weights) {
+        const w = u.weights;
+        const sum = (w.relStrength || 0) + (w.liquidity || 0) + (w.floorsheet || 0) + (w.catalyst || 0) + (w.t2Safety || 0);
+        if (sum === 100) {
+          state.engine.weights = { ...state.engine.weights, ...w };
+        }
+      }
+      if (u.disqualifiers) {
+        state.engine.disqualifiers = { ...state.engine.disqualifiers, ...u.disqualifiers };
+      }
+      if (u.addRule && !state.engine.customRules.includes(u.addRule)) {
+        state.engine.customRules.push(u.addRule);
+      }
+
+      const newVer = u.nextVersion || bumpMinorVersion(state.engine.version);
+      state.engine.version = newVer;
+      state.engine.changelog.push({
+        version: newVer,
+        date: new Date().toISOString().slice(0, 10),
+        summary: u.summary || (u.changes || []).join('; ')
+      });
+
+      m.applied = true;
+      saveState();
+      renderChat();
+      renderEngine();
+      renderScan();
+      showToast(`🚀 Engine upgraded to v${newVer}!`);
+    };
+
+    document.getElementById('btn-send-chat').addEventListener('click', () => sendChatMessage());
+    document.getElementById('chat-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendChatMessage();
+    });
+    document.querySelectorAll('.chip-btn').forEach(b => {
+      b.addEventListener('click', () => sendChatMessage(b.dataset.prompt));
+    });
+    document.getElementById('btn-clear-chat').addEventListener('click', () => {
+      state.chat = [DEFAULT_STATE.chat[0]];
+      saveState();
+      renderChat();
+    });
+
+    /* ============================================================
+       ENGINE SETTINGS, API TEST, ICS & BACKUP
+       ============================================================ */
+    document.getElementById('btn-toggle-key').addEventListener('click', () => {
+      const inp = document.getElementById('api-key-input');
+      const masked = inp.classList.toggle('key-masked');
+      document.getElementById('btn-toggle-key').textContent = masked ? '👁️' : '🙈';
+    });
+
+    document.getElementById('api-model-select').addEventListener('change', (e) => {
+      document.getElementById('custom-model-wrap').style.display = e.target.value === 'custom' ? 'block' : 'none';
+    });
+
+    document.getElementById('btn-save-api').addEventListener('click', () => {
+      state.api.key = document.getElementById('api-key-input').value.trim();
+      const sel = document.getElementById('api-model-select').value;
+      state.api.model = sel;
+      state.api.customModel = document.getElementById('api-custom-model').value.trim();
+      state.api.grounding = document.getElementById('api-grounding-toggle').checked;
+      saveState();
+      renderEngine();
+      showToast('🔑 Gemini API settings saved on this device');
+    });
+
+    document.getElementById('btn-test-api').addEventListener('click', async () => {
+      // Save current inputs first
+      document.getElementById('btn-save-api').click();
+      const msgEl = document.getElementById('api-test-msg');
+      if (!state.api.key) {
+        msgEl.innerHTML = '<span class="text-rose">Please paste your Gemini API key first.</span>';
+        return;
+      }
+      msgEl.innerHTML = '<span class="text-sky">Testing Gemini API connection...</span>';
+      try {
+        const res = await callGeminiAPI({
+          prompt: 'Reply in 5 words: NEPSE-T3 Quant connection verified.',
+          useSearch: false
+        });
+        msgEl.innerHTML = `<span class="text-emerald">✅ Connected (${getActiveModel()}): "${escapeHtml(res.text.slice(0, 80))}"</span>`;
+      } catch (err) {
+        msgEl.innerHTML = `<span class="text-rose">❌ Failed: ${escapeHtml(err.message)}</span>`;
+      }
+    });
+
+    document.getElementById('btn-save-engine').addEventListener('click', () => {
+      state.engine.fallbackReweight = document.getElementById('eng-fallback-toggle').checked;
+      state.engine.disqualifiers.minTurnoverCr = Number(document.getElementById('dq-turnover').value) || 2;
+      state.engine.disqualifiers.max3DayRallyPct = Number(document.getElementById('dq-rally').value) || 15;
+      state.engine.disqualifiers.maxPerSector = Number(document.getElementById('dq-sector').value) || 2;
+      state.engine.disqualifiers.killSwitch = document.getElementById('dq-killswitch').checked;
+      saveState();
+      renderScan();
+      showToast('✅ Engine guardrails saved');
+    });
+
+    document.getElementById('btn-add-rule').addEventListener('click', () => {
+      const inp = document.getElementById('new-rule-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      state.engine.customRules.push(val);
+      inp.value = '';
+      saveState();
+      renderEngine();
+      showToast('📌 Custom rule added');
+    });
+
+    window.deleteRule = function(idx) {
+      state.engine.customRules.splice(idx, 1);
+      saveState();
+      renderEngine();
+    };
+
+    function downloadIcs(hour, minute, label) {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const ymd = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//NEPSE-T3 Quant//Daily Screener//EN',
+        'BEGIN:VEVENT',
+        `UID:nepse-t3-${hour}${minute}@local`,
+        `DTSTART;TZID=Asia/Kathmandu:${ymd}T${pad(hour)}${pad(minute)}00`,
+        `DTEND;TZID=Asia/Kathmandu:${ymd}T${pad(hour)}${pad(minute + 15)}00`,
+        'RRULE:FREQ=WEEKLY;BYDAY=SU,MO,TU,WE,TH',
+        `SUMMARY:NEPSE-T3 Quant — ${label}`,
+        'DESCRIPTION:Open your NEPSE-T3 Quant app to run the live scan, check T+3 settlement exits, and improvise rules.',
+        'BEGIN:VALARM',
+        'TRIGGER:-PT5M',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:Time for NEPSE-T3 ${label}`,
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `nepse-t3-${hour}${minute}.ics`;
+      a.click();
+      showToast(`📅 Calendar reminder downloaded (${label})`);
+    }
+
+    document.getElementById('btn-dl-ics-am').addEventListener('click', () => downloadIcs(10, 45, 'Pre-Market Scan (10:45 AM)'));
+    document.getElementById('btn-dl-ics-pm').addEventListener('click', () => downloadIcs(15, 15, 'Post-Close Audit (3:15 PM)'));
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const exportObj = { ...state, api: { ...state.api, key: '' } }; // Exclude API key for safety
+      const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `nepse-t3-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast('⬇️ Backup exported (API key excluded for security)');
+    });
+
+    document.getElementById('btn-import-json').addEventListener('click', () => {
+      document.getElementById('import-file-input').click();
+    });
+    document.getElementById('import-file-input').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const keepKey = state.api.key;
+        state = { ...structuredClone(DEFAULT_STATE), ...parsed, api: { ...state.api, ...(parsed.api || {}), key: keepKey } };
+        saveState();
+        renderAll();
+        showToast('✅ Backup restored successfully');
+      } catch {
+        showToast('❌ Invalid backup JSON file');
+      }
+      e.target.value = '';
+    });
+
+    /* ============================================================
+       CALCULATOR & JOURNAL MODALS
+       ============================================================ */
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    window.closeModal = function(id) { document.getElementById(id).classList.remove('open'); };
+
+    function updateCalc() {
+      const cap = Number(document.getElementById('calc-cap').value) || 0;
+      const entry = Number(document.getElementById('calc-entry').value) || 0;
+      const target = Number(document.getElementById('calc-target').value) || 0;
+      const stop = Number(document.getElementById('calc-stop').value) || 0;
+      const out = document.getElementById('calc-output');
+
+      if (!cap || !entry) {
+        out.innerHTML = '<span class="text-muted">Enter capital and entry price.</span>';
+        return;
+      }
+      const qty = Math.floor((cap - 50) / (entry * 1.004));
+      const win = calcNepseTrade(entry, target, qty, false);
+      const loss = calcNepseTrade(entry, stop, qty, false);
+      const rr = loss.netProfit < 0 ? (win.netProfit / Math.abs(loss.netProfit)).toFixed(2) : '—';
+
+      out.innerHTML = `
+        <p><strong>Position Size:</strong> <span class="text-sky">${qty} kitta</span> (Total Cost: ${fmtRs(win.totalBuyCost)})</p>
+        <p><strong>Break-Even Price:</strong> Rs ${win.breakEven.toFixed(2)}</p>
+        <p><strong>At Target (Rs ${target}):</strong> <span class="text-emerald">+${fmtRs(win.netProfit)} (+${win.netPct.toFixed(2)}%)</span> <span class="small text-muted">(7.5% CGT: ${fmtRs(win.cgt)})</span></p>
+        <p><strong>At Stop (Rs ${stop}):</strong> <span class="text-rose">${fmtRs(loss.netProfit)} (${loss.netPct.toFixed(2)}%)</span></p>
+        <p><strong>Net Risk : Reward:</strong> <strong>1 : ${rr}</strong></p>
+      `;
+    }
+
+    ['calc-cap', 'calc-entry', 'calc-target', 'calc-stop'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateCalc);
+    });
+
+    document.getElementById('btn-open-calc').addEventListener('click', () => {
+      updateCalc();
+      openModal('modal-calc');
+    });
+
+    window.openCalcForPick = function(idx) {
+      const p = state.lastScan.picks[idx];
+      if (!p) return;
+      document.getElementById('calc-sym').value = p.symbol;
+      document.getElementById('calc-entry').value = p.entryMid || p.ltp;
+      document.getElementById('calc-target').value = p.targetMid || Math.round(p.ltp * 1.08);
+      document.getElementById('calc-stop').value = p.stopLoss || Math.round(p.ltp * 0.94);
+      updateCalc();
+      openModal('modal-calc');
+    };
+
+    document.getElementById('btn-calc-to-journal').addEventListener('click', () => {
+      const cap = Number(document.getElementById('calc-cap').value) || 0;
+      const entry = Number(document.getElementById('calc-entry').value) || 0;
+      const qty = Math.floor((cap - 50) / (entry * 1.004));
+      closeModal('modal-calc');
+      prefillTradeModal({
+        symbol: document.getElementById('calc-sym').value,
+        entry,
+        qty,
+        target: document.getElementById('calc-target').value,
+        stop: document.getElementById('calc-stop').value
+      });
+    });
+
+    function prefillTradeModal(data = {}) {
+      document.getElementById('tr-sym').value = data.symbol || '';
+      document.getElementById('tr-sector').value = data.sector || '';
+      document.getElementById('tr-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('tr-qty').value = data.qty || '';
+      document.getElementById('tr-entry').value = data.entry || '';
+      document.getElementById('tr-target').value = data.target || '';
+      document.getElementById('tr-stop').value = data.stop || '';
+      document.getElementById('tr-notes').value = data.notes || '';
+      updateT3Preview();
+      openModal('modal-trade');
+    }
+
+    function updateT3Preview() {
+      const d = document.getElementById('tr-date').value;
+      if (!d) return;
+      const t3 = addNepseTradingDays(d, 3);
+      document.getElementById('tr-t3-preview').textContent = `📅 Estimated Safe TMS/EDIS Sell Date (T+3, skipping Fri/Sat): ${fmtDateShort(t3)}`;
+    }
+    document.getElementById('tr-date').addEventListener('change', updateT3Preview);
+
+    document.getElementById('btn-new-trade').addEventListener('click', () => prefillTradeModal());
+    window.openTradeForPick = function(idx) {
+      const p = state.lastScan.picks[idx];
+      if (!p) return;
+      prefillTradeModal({
+        symbol: p.symbol,
+        sector: p.sector,
+        entry: p.entryMid || p.ltp,
+        target: p.targetMid || '',
+        stop: p.stopLoss || '',
+        notes: p.setupType || ''
+      });
+    };
+
+    document.getElementById('btn-save-trade').addEventListener('click', () => {
+      const symbol = document.getElementById('tr-sym').value.trim().toUpperCase();
+      const qty = Number(document.getElementById('tr-qty').value);
+      const entry = Number(document.getElementById('tr-entry').value);
+      const buyDate = document.getElementById('tr-date').value;
+      if (!symbol || !qty || !entry || !buyDate) {
+        showToast('Fill Symbol, Date, Quantity & Buy Price');
+        return;
+      }
+      state.journal.push({
+        symbol,
+        sector: document.getElementById('tr-sector').value.trim() || 'NEPSE',
+        buyDate,
+        qty,
+        entry,
+        target: Number(document.getElementById('tr-target').value) || null,
+        stop: Number(document.getElementById('tr-stop').value) || null,
+        notes: document.getElementById('tr-notes').value.trim(),
+        status: 'open'
+      });
+      saveState();
+      renderJournal();
+      closeModal('modal-trade');
+      switchTab('journal');
+      showToast(`📒 Logged ${qty} kitta of ${symbol}`);
+    });
+
+    window.closeTrade = function(idx) {
+      const t = state.journal[idx];
+      const inp = document.getElementById(`exit-inp-${idx}`);
+      const exitPrice = Number(inp?.value);
+      if (!exitPrice) { showToast('Enter exit price first'); return; }
+      const holdDays = (Date.now() - new Date(t.buyDate).getTime()) / 86400000;
+      const calc = calcNepseTrade(t.entry, exitPrice, t.qty, holdDays >= 365);
+      t.status = 'closed';
+      t.exitPrice = exitPrice;
+      t.exitDate = new Date().toISOString().slice(0, 10);
+      t.netProfit = calc.netProfit;
+      t.netPct = calc.netPct;
+      saveState();
+      renderJournal();
+      showToast(`Trade closed: ${calc.netProfit >= 0 ? '+' : '-'}${fmtRs(Math.abs(calc.netProfit))}`);
+    };
+
+    window.deleteTrade = function(idx) {
+      state.journal.splice(idx, 1);
+      saveState();
+      renderJournal();
+    };
+
+    document.getElementById('btn-audit-journal').addEventListener('click', () => {
+      switchTab('improvise');
+      sendChatMessage('Audit my Trade Journal for recurring mistakes and propose an engine upgrade.');
+    });
+
+    /* ============================================================
+       TAB SWITCHING & UTILITIES
+       ============================================================ */
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+      document.querySelector(`.nav-btn[data-tab="${tabName}"]`).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    function renderAll() {
+      renderScan();
+      renderEngine();
+      renderChat();
+      renderJournal();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
